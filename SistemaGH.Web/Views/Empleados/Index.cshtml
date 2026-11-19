@@ -62,6 +62,8 @@
                             </td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex gap-2">
+                                    <a asp-controller="Documentos" asp-action="Expediente" asp-route-empleadoId="@item.Id"
+                                       class="btn btn-sm btn-meseta-3d rounded-pill px-3 fw-semibold">📂 Expediente</a>
                                     <a asp-action="Editar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">Editar</a>
                                     <a asp-action="Eliminar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Eliminar</a>
                                 </div>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace SistemaGH.Core.Entities
@@ -29,5 +30,7 @@ namespace SistemaGH.Core.Entities
         public DateTime FechaIngreso { get; set; } = DateTime.Now;
 
         public bool Activo { get; set; } = true;
+
+        public ICollection<DocumentoEmpleado> Documentos { get; set; } = new List<DocumentoEmpleado>();
     }
 }

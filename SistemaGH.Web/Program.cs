@@ -17,6 +17,8 @@ using SistemaGH.Core.Entities;
 using SistemaGH.Core.Interfaces;
 using SistemaGH.Infrastructure.Data;
 using SistemaGH.Infrastructure.Repositories;
+using System.IO;
+using SistemaGH.Storage.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +66,12 @@ builder.Services.AddScoped<IEmpleadoRepository, EmpleadoRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuditoriaRepository, AuditoriaRepository>();
 builder.Services.AddScoped<IPerfilRepository, PerfilRepository>();
+builder.Services.AddScoped<IDocumentoEmpleadoRepository, DocumentoEmpleadoRepository>();
+
+    // Almacenamiento seguro fuera de wwwroot
+var rutaExpedientes = builder.Configuration["Storage:ExpedientesPath"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Expedientes");
+builder.Services.AddSingleton<IFileStorageService>(_ => new LocalFileStorageService(rutaExpedientes));
 
 // 5. COOKIES DE SESIÓN BLINDADAS Y AUTENTICACIÓN
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -161,7 +169,11 @@ using (var scope = app.Services.CreateScope())
         new Permiso { CodigoSistema = "Empleados.Ver", Modulo = "Empleados", Accion = "Ver Empleados" },
         new Permiso { CodigoSistema = "Empleados.Crear", Modulo = "Empleados", Accion = "Crear Empleados" },
         new Permiso { CodigoSistema = "Empleados.Editar", Modulo = "Empleados", Accion = "Editar Empleados" },
-        new Permiso { CodigoSistema = "Empleados.Eliminar", Modulo = "Empleados", Accion = "Eliminar Empleados" }
+        new Permiso { CodigoSistema = "Empleados.Eliminar", Modulo = "Empleados", Accion = "Eliminar Empleados" },
+        new Permiso { CodigoSistema = "Documentos.Ver", Modulo = "Expediente Digital", Accion = "Ver y Descargar Documentos" },
+        new Permiso { CodigoSistema = "Documentos.Subir", Modulo = "Expediente Digital", Accion = "Cargar Documentos al Expediente" },
+        new Permiso { CodigoSistema = "Documentos.Eliminar", Modulo = "Expediente Digital", Accion = "Eliminar Documentos" }
+        
     };
 
     foreach (var perm in permisosRequeridos)

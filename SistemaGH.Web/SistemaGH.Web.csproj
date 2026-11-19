@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SistemaGH.Core\SistemaGH.Core.csproj" />
     <ProjectReference Include="..\SistemaGH.Infrastructure\SistemaGH.Infrastructure.csproj" />
+    <ProjectReference Include="..\SistemaGH.Storage\SistemaGH.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -54,6 +54,63 @@ namespace SistemaGH.Infrastructure.Migrations
                     b.ToTable("AuditoriaLogs");
                 });
 
+            modelBuilder.Entity("SistemaGH.Core.Entities.DocumentoEmpleado", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("EmpleadoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaSubida")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaVencimiento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NombreAlmacenado")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RutaRelativa")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("SubidoPor")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TipoDocumento")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpleadoId");
+
+                    b.ToTable("DocumentosEmpleados");
+                });
+
             modelBuilder.Entity("SistemaGH.Core.Entities.Empleado", b =>
                 {
                     b.Property<int>("Id")
@@ -306,6 +363,17 @@ namespace SistemaGH.Infrastructure.Migrations
                     b.ToTable("Usuarios");
                 });
 
+            modelBuilder.Entity("SistemaGH.Core.Entities.DocumentoEmpleado", b =>
+                {
+                    b.HasOne("SistemaGH.Core.Entities.Empleado", "Empleado")
+                        .WithMany("Documentos")
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empleado");
+                });
+
             modelBuilder.Entity("SistemaGH.Core.Entities.PerfilPermiso", b =>
                 {
                     b.HasOne("SistemaGH.Core.Entities.Perfil", "Perfil")
@@ -334,6 +402,11 @@ namespace SistemaGH.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("SistemaGH.Core.Entities.Empleado", b =>
+                {
+                    b.Navigation("Documentos");
                 });
 
             modelBuilder.Entity("SistemaGH.Core.Entities.Perfil", b =>

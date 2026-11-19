@@ -15,6 +15,7 @@ namespace SistemaGH.Infrastructure.Data
         public DbSet<Perfil> Perfiles { get; set; }
         public DbSet<Permiso> Permisos { get; set; }
         public DbSet<PerfilPermiso> PerfilPermisos { get; set; }
+        public DbSet<DocumentoEmpleado> DocumentosEmpleados { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -60,6 +61,12 @@ namespace SistemaGH.Infrastructure.Data
                 perfilPermisosSeed.Add(new PerfilPermiso { PerfilId = 1, PermisoId = i });
             }
             modelBuilder.Entity<PerfilPermiso>().HasData(perfilPermisosSeed);
+            
+            modelBuilder.Entity<DocumentoEmpleado>()
+                .HasOne(d => d.Empleado)
+                .WithMany(e => e.Documentos)
+                .HasForeignKey(d => d.EmpleadoId)
+                .OnDelete(DeleteBehavior.Cascade);
 
         }
     }
