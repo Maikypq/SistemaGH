@@ -1,9 +1,12 @@
+using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SistemaGH.Core.Entities;
 using SistemaGH.Core.Interfaces;
 using SistemaGH.Infrastructure.Data;
+using SistemaGH.Core.Models;
 
 namespace SistemaGH.Infrastructure.Repositories
 {
@@ -24,6 +27,52 @@ namespace SistemaGH.Infrastructure.Repositories
         public async Task<Empleado?> ObtenerPorIdAsync(int id)
         {
             return await _context.Empleados.FindAsync(id);
+        }
+
+        public async Task<PagedResult<Empleado>> BuscarPaginadoAsync(string? busqueda, bool? activo, int pagina, int tamanoPagina)
+        {
+            pagina = Math.Max(1, pagina);
+            tamanoPagina = Math.Clamp(tamanoPagina, 5, 50);
+
+            var query = _context.Empleados.AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                var termino = busqueda.Trim();
+                if (termino.Length > 100) termino = termino[..100];
+
+                query = query.Where(e =>
+                    e.Nombres.Contains(termino) ||
+                    e.Apellidos.Contains(termino) ||
+                    (e.Nombres + " " + e.Apellidos).Contains(termino) ||
+                    e.Documento.Contains(termino) ||
+                    e.Cargo.Contains(termino));
+            }
+
+            if (activo.HasValue)
+            {
+                query = query.Where(e => e.Activo == activo.Value);
+            }
+
+            var totalRegistros = await query.CountAsync();
+            var totalPaginas = totalRegistros == 0 ? 1 : (int)Math.Ceiling((double)totalRegistros / tamanoPagina);
+            if (pagina > totalPaginas) pagina = totalPaginas;
+
+            var items = await query
+                .OrderByDescending(e => e.Activo)
+                .ThenBy(e => e.Apellidos)
+                .ThenBy(e => e.Nombres)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync();
+
+            return new PagedResult<Empleado>
+            {
+                Items = items,
+                PaginaActual = pagina,
+                TamanoPagina = tamanoPagina,
+                TotalRegistros = totalRegistros
+            };
         }
 
         public async Task AgregarAsync(Empleado empleado, string usuario)

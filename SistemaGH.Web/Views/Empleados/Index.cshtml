@@ -1,7 +1,8 @@
-@model IEnumerable<SistemaGH.Core.Entities.Empleado>
+@model SistemaGH.Web.Models.EmpleadosIndexViewModel
 
 @{
     ViewData["Title"] = "Empleados";
+    var res = Model.Resultado;
 }
 
 <div class="bento-dashboard-wrapper p-4 p-lg-5">
@@ -22,56 +23,138 @@
         </div>
     }
 
+    <!-- Barra de Búsqueda y Filtros -->
+    <div class="bento-card p-3 p-md-4 mb-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Buscar Colaborador</label>
+                <input type="text" name="busqueda" value="@Model.Busqueda" class="form-control bento-field"
+                       placeholder="Nombre, apellido, cédula o cargo..." maxlength="100" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Estado en Nómina</label>
+                <select name="estado" class="form-select bento-field">
+                    <option value="todos" selected="@(Model.Estado == "todos")">Todos los estados</option>
+                    <option value="activos" selected="@(Model.Estado == "activos")">Solo Activos</option>
+                    <option value="inactivos" selected="@(Model.Estado == "inactivos")">Solo Inactivos</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-meseta-3d rounded-pill px-4 py-2 fw-bold flex-grow-1">
+                    🔍 Filtrar
+                </button>
+                @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || Model.Estado != "todos")
+                {
+                    <a asp-action="Index" class="btn btn-light rounded-pill px-3 py-2 fw-semibold border">
+                        Limpiar
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de Empleados -->
     <div class="bento-card p-0 overflow-hidden">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="ps-4 py-3">Colaborador</th>
-                        <th class="py-3">Documento</th>
-                        <th class="py-3">Cargo</th>
-                        <th class="py-3">Estado</th>
-                        <th class="text-end pe-4 py-3">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        <tr>
-                            <td class="ps-4 py-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="bento-avatar-sm">
-                                        @(string.IsNullOrEmpty(item.Nombres) ? "E" : item.Nombres.Substring(0, 1).ToUpper())
-                                    </div>
-                                    <div class="fw-bold text-dark">@item.Nombres @item.Apellidos</div>
-                                </div>
-                            </td>
-                            <td class="fw-semibold text-secondary">@item.Documento</td>
-                            <td>
-                                <span class="bento-tag">@item.Cargo</span>
-                            </td>
-                            <td>
-                                @if (item.Activo)
-                                {
-                                    <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">● Activo</span>
-                                }
-                                else
-                                {
-                                    <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2">● Inactivo</span>
-                                }
-                            </td>
-                            <td class="text-end pe-4">
-                                <div class="d-inline-flex gap-2">
-                                    <a asp-controller="Documentos" asp-action="Expediente" asp-route-empleadoId="@item.Id"
-                                       class="btn btn-sm btn-meseta-3d rounded-pill px-3 fw-semibold">📂 Expediente</a>
-                                    <a asp-action="Editar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">Editar</a>
-                                    <a asp-action="Eliminar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Eliminar</a>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+            <span class="small fw-semibold text-muted">
+                Mostrando <strong>@res.Items.Count</strong> de <strong>@res.TotalRegistros</strong> colaborador(es)
+            </span>
+            <span class="bento-tag">Página @res.PaginaActual de @res.TotalPaginas</span>
         </div>
+
+        @if (res.Items.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-4 py-3">Colaborador</th>
+                            <th class="py-3">Documento</th>
+                            <th class="py-3">Cargo</th>
+                            <th class="py-3">Estado</th>
+                            <th class="text-end pe-4 py-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in res.Items)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="bento-avatar-sm">
+                                            @(string.IsNullOrEmpty(item.Nombres) ? "E" : item.Nombres.Substring(0, 1).ToUpper())
+                                        </div>
+                                        <div class="fw-bold text-dark">@item.Nombres @item.Apellidos</div>
+                                    </div>
+                                </td>
+                                <td class="fw-semibold text-secondary">@item.Documento</td>
+                                <td>
+                                    <span class="bento-tag">@item.Cargo</span>
+                                </td>
+                                <td>
+                                    @if (item.Activo)
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">● Activo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2">● Inactivo</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-2">
+                                        <a asp-controller="Documentos" asp-action="Expediente" asp-route-empleadoId="@item.Id"
+                                           class="btn btn-sm btn-meseta-3d rounded-pill px-3 fw-semibold">📂 Expediente</a>
+                                        <a asp-action="Editar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">Editar</a>
+                                        <a asp-action="Eliminar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">Eliminar</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Controles de Paginación -->
+            @if (res.TotalPaginas > 1)
+            {
+                <div class="p-3 px-4 border-top d-flex justify-content-between align-items-center bg-white">
+                    <a asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-estado="@Model.Estado"
+                       asp-route-pagina="@(res.PaginaActual - 1)"
+                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold @(res.TienePaginaAnterior ? "" : "disabled")">
+                        ← Anterior
+                    </a>
+
+                    <div class="d-flex gap-1">
+                        @for (int i = 1; i <= res.TotalPaginas; i++)
+                        {
+                            <a asp-action="Index"
+                               asp-route-busqueda="@Model.Busqueda"
+                               asp-route-estado="@Model.Estado"
+                               asp-route-pagina="@i"
+                               class="bento-tag @(i == res.PaginaActual ? "active" : "")">@i</a>
+                        }
+                    </div>
+
+                    <a asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-estado="@Model.Estado"
+                       asp-route-pagina="@(res.PaginaActual + 1)"
+                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold @(res.TienePaginaSiguiente ? "" : "disabled")">
+                        Siguiente →
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted">
+                <div class="fs-1 mb-2">🔎</div>
+                <h6 class="fw-bold text-dark">Sin coincidencias</h6>
+                <p class="small mb-0">No se encontraron empleados con los criterios de búsqueda aplicados.</p>
+            </div>
+        }
     </div>
 </div>

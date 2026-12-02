@@ -1,0 +1,60 @@
+@model SistemaGH.Web.Models.PerfilFormViewModel
+
+@{
+    ViewData["Title"] = "Editar Perfil";
+}
+
+<div class="row justify-content-center py-3">
+    <div class="col-lg-7 col-xl-6">
+        <div class="bento-form-card p-4 p-md-5">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bento-avatar-box">✏️</div>
+                    <div>
+                        <span class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1 mb-1">Control RBAC</span>
+                        <h3 class="fw-bold text-dark mb-0">Editar Perfil</h3>
+                    </div>
+                </div>
+                <a asp-action="Index" class="bento-mini-circle" title="Volver">✕</a>
+            </div>
+
+            <form asp-action="Editar" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4 small"></div>
+
+                <div class="mb-4">
+                    <label asp-for="Nombre" class="form-label fw-bold text-dark small text-uppercase"></label>
+                    @if (Model.EsRolProtegido)
+                    {
+                        <input asp-for="Nombre" class="form-control bento-field bg-light" readonly />
+                        <small class="text-muted">El nombre del rol principal del sistema está protegido contra cambios.</small>
+                    }
+                    else
+                    {
+                        <input asp-for="Nombre" class="form-control bento-field" />
+                    }
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Descripcion" class="form-label fw-bold text-dark small text-uppercase"></label>
+                    <textarea asp-for="Descripcion" rows="3" class="form-control bento-field"></textarea>
+                    <span asp-validation-for="Descripcion" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-light rounded-pill px-4 py-2 fw-semibold border">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-meseta-3d rounded-pill px-5 py-2 fw-bold">
+                        ✓ Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

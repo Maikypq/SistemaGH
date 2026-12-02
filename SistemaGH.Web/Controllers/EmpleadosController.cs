@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaGH.Core.Entities;
 using SistemaGH.Core.Interfaces;
 using SistemaGH.Web.Filters;
+using SistemaGH.Web.Models;
 
 namespace SistemaGH.Web.Controllers
 {
@@ -17,11 +18,27 @@ namespace SistemaGH.Web.Controllers
         }
 
         // ================= GET: Index =================
+        [HttpGet]
         [RequirePermission("Empleados.Ver")]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? busqueda, string estado = "todos", int pagina = 1)
         {
-            var empleados = await _empleadoRepository.ObtenerTodosAsync();
-            return View(empleados);
+            bool? filtroActivo = estado?.ToLowerInvariant() switch
+            {
+                "activos" => true,
+                "inactivos" => false,
+                _ => null
+            };
+
+            var resultado = await _empleadoRepository.BuscarPaginadoAsync(busqueda, filtroActivo, pagina, tamanoPagina: 10);
+
+            var viewModel = new EmpleadosIndexViewModel
+            {
+                Resultado = resultado,
+                Busqueda = busqueda,
+                Estado = string.IsNullOrWhiteSpace(estado) ? "todos" : estado.ToLowerInvariant()
+            };
+
+            return View(viewModel);
         }
 
         // ================= GET: Crear =================

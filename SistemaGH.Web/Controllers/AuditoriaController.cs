@@ -1,8 +1,11 @@
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaGH.Core.Interfaces;
 using SistemaGH.Web.Filters;
+using SistemaGH.Web.Models;
 
 namespace SistemaGH.Web.Controllers
 {
@@ -16,11 +19,31 @@ namespace SistemaGH.Web.Controllers
             _auditoriaRepository = auditoriaRepository;
         }
 
+        [HttpGet]
         [RequirePermission("Permisos.Gestionar")]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? busqueda,
+            string? modulo,
+            DateTime? fechaDesde,
+            DateTime? fechaHasta,
+            int pagina = 1)
         {
-            var logs = await _auditoriaRepository.ObtenerTodosAsync();
-            return View(logs);
+            var resultado = await _auditoriaRepository.BuscarPaginadoAsync(
+                busqueda, modulo, fechaDesde, fechaHasta, pagina, tamanoPagina: 15);
+
+            var modulos = (await _auditoriaRepository.ObtenerModulosDistintosAsync()).ToList();
+
+            var viewModel = new AuditoriaIndexViewModel
+            {
+                Resultado = resultado,
+                Busqueda = busqueda,
+                Modulo = modulo,
+                FechaDesde = fechaDesde,
+                FechaHasta = fechaHasta,
+                ModulosDisponibles = modulos
+            };
+
+            return View(viewModel);
         }
     }
 }

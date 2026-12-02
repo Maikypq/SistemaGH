@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Perfiles";
+    var conteoUsuarios = ViewBag.ConteoUsuarios as Dictionary<int, int> ?? new Dictionary<int, int>();
 }
 
 <div class="bento-dashboard-wrapper p-4 p-lg-5">
@@ -10,6 +11,9 @@
             <span class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1 mb-2">Control de Roles (RBAC)</span>
             <h1 class="bento-main-title mb-0" style="font-size: 2.3rem;">Perfiles y Permisos</h1>
         </div>
+        <a asp-action="Crear" class="btn btn-gold-solid rounded-pill px-4 py-2 fw-bold">
+            + Nuevo Perfil
+        </a>
     </div>
 
     @if (TempData["Mensaje"] != null)
@@ -18,19 +22,40 @@
             ✓ @TempData["Mensaje"]
         </div>
     }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+            ⚠️ @TempData["Error"]
+        </div>
+    }
 
     <div class="row g-4">
         @foreach (var perfil in Model)
         {
+            var esAdmin = string.Equals(perfil.Nombre, "Administrador", StringComparison.OrdinalIgnoreCase);
+            var numUsuarios = conteoUsuarios.TryGetValue(perfil.Id, out var c) ? c : 0;
+
             <div class="col-md-6">
                 <div class="bento-card h-100 d-flex flex-column justify-content-between">
                     <div>
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
                             <div class="d-flex align-items-center gap-3">
-                                <div class="bento-avatar-box">🛡️</div>
+                                <div class="bento-avatar-box">@(esAdmin ? "👑" : "🛡️")</div>
                                 <div>
-                                    <h4 class="fw-bold text-dark mb-0">@perfil.Nombre</h4>
-                                    <span class="badge bg-success-subtle text-success rounded-pill">Rol del Sistema</span>
+                                    <h4 class="fw-bold text-dark mb-1">@perfil.Nombre</h4>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        @if (esAdmin)
+                                        {
+                                            <span class="badge bg-warning text-dark rounded-pill">Rol Protegido</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success-subtle text-success rounded-pill">Rol Personalizado</span>
+                                        }
+                                        <span class="badge bg-light text-dark border rounded-pill">
+                                            👥 @numUsuarios usuario(s)
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                             <span class="bento-tag">ID #@perfil.Id</span>
@@ -40,7 +65,18 @@
                         </p>
                     </div>
 
-                    <div class="pt-3 border-top d-flex justify-content-end">
+                    <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex gap-2">
+                            <a asp-action="Editar" asp-route-id="@perfil.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                                Editar
+                            </a>
+                            @if (!esAdmin)
+                            {
+                                <a asp-action="Eliminar" asp-route-id="@perfil.Id" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+                                    Eliminar
+                                </a>
+                            }
+                        </div>
                         <a asp-action="AsignarPermisos" asp-route-perfilId="@perfil.Id" class="btn btn-meseta-3d rounded-pill px-4 py-2 fw-bold">
                             ⚙️ Configurar Permisos →
                         </a>

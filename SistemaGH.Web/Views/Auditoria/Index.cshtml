@@ -1,7 +1,8 @@
-@model IEnumerable<SistemaGH.Core.Entities.AuditoriaLog>
+@model SistemaGH.Web.Models.AuditoriaIndexViewModel
 
 @{
     ViewData["Title"] = "Auditoría";
+    var res = Model.Resultado;
 }
 
 <div class="bento-dashboard-wrapper p-4 p-lg-5">
@@ -10,42 +11,126 @@
             <span class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1 mb-2">Trazabilidad en Vivo</span>
             <h1 class="bento-main-title mb-0" style="font-size: 2.3rem;">Historial de Auditoría</h1>
         </div>
-        <span class="bento-filter-pill dark">Últimos @Model.Count() eventos registrados</span>
+        <span class="bento-filter-pill dark">@res.TotalRegistros evento(s) encontrado(s)</span>
     </div>
 
-    <div class="bento-card p-0 overflow-hidden">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="ps-4 py-3">Fecha y Hora</th>
-                        <th class="py-3">Usuario</th>
-                        <th class="py-3">Módulo</th>
-                        <th class="py-3">Acción</th>
-                        <th class="pe-4 py-3">Detalles del Evento</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var log in Model)
+    <!-- Barra de Filtros de Auditoría -->
+    <div class="bento-card p-3 p-md-4 mb-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Buscar</label>
+                <input type="text" name="busqueda" value="@Model.Busqueda" class="form-control bento-field"
+                       placeholder="Usuario, acción o detalle..." maxlength="100" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Módulo</label>
+                <select name="modulo" class="form-select bento-field">
+                    <option value="">Todos los módulos</option>
+                    @foreach (var mod in Model.ModulosDisponibles)
                     {
-                        <tr>
-                            <td class="ps-4 py-3 text-secondary small fw-semibold">
-                                @log.Fecha.ToString("dd/MM/yyyy HH:mm:ss")
-                            </td>
-                            <td>
-                                <span class="fw-bold text-dark">👤 @log.Usuario</span>
-                            </td>
-                            <td>
-                                <span class="bento-tag active">@log.Modulo</span>
-                            </td>
-                            <td>
-                                <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">@log.Accion</span>
-                            </td>
-                            <td class="pe-4 text-secondary small">@log.Detalles</td>
-                        </tr>
+                        <option value="@mod" selected="@(Model.Modulo == mod)">@mod</option>
                     }
-                </tbody>
-            </table>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Desde</label>
+                <input type="date" name="fechaDesde" value="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))" class="form-control bento-field" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold text-dark small text-uppercase mb-1">Hasta</label>
+                <input type="date" name="fechaHasta" value="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))" class="form-control bento-field" />
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-meseta-3d rounded-pill px-3 py-2 fw-bold flex-grow-1">
+                    Filtrar
+                </button>
+                @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || !string.IsNullOrWhiteSpace(Model.Modulo) || Model.FechaDesde.HasValue || Model.FechaHasta.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-light rounded-pill px-2 py-2 fw-semibold border" title="Limpiar filtros">✕</a>
+                }
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de Logs -->
+    <div class="bento-card p-0 overflow-hidden">
+        <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+            <span class="small fw-semibold text-muted">
+                Mostrando <strong>@res.Items.Count</strong> de <strong>@res.TotalRegistros</strong> registros
+            </span>
+            <span class="bento-tag">Página @res.PaginaActual de @res.TotalPaginas</span>
         </div>
+
+        @if (res.Items.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-4 py-3">Fecha y Hora</th>
+                            <th class="py-3">Usuario</th>
+                            <th class="py-3">Módulo</th>
+                            <th class="py-3">Acción</th>
+                            <th class="pe-4 py-3">Detalles del Evento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in res.Items)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3 text-secondary small fw-semibold text-nowrap">
+                                    @log.Fecha.ToString("dd/MM/yyyy HH:mm:ss")
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="fw-bold text-dark">👤 @log.Usuario</span>
+                                </td>
+                                <td>
+                                    <span class="bento-tag active">@log.Modulo</span>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">@log.Accion</span>
+                                </td>
+                                <td class="pe-4 text-secondary small">@log.Detalles</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (res.TotalPaginas > 1)
+            {
+                <div class="p-3 px-4 border-top d-flex justify-content-between align-items-center bg-white">
+                    <a asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-modulo="@Model.Modulo"
+                       asp-route-fechaDesde="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))"
+                       asp-route-fechaHasta="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))"
+                       asp-route-pagina="@(res.PaginaActual - 1)"
+                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold @(res.TienePaginaAnterior ? "" : "disabled")">
+                        ← Anterior
+                    </a>
+
+                    <span class="small fw-bold text-dark">Página @res.PaginaActual / @res.TotalPaginas</span>
+
+                    <a asp-action="Index"
+                       asp-route-busqueda="@Model.Busqueda"
+                       asp-route-modulo="@Model.Modulo"
+                       asp-route-fechaDesde="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))"
+                       asp-route-fechaHasta="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))"
+                       asp-route-pagina="@(res.PaginaActual + 1)"
+                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold @(res.TienePaginaSiguiente ? "" : "disabled")">
+                        Siguiente →
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted">
+                <div class="fs-1 mb-2">📋</div>
+                <h6 class="fw-bold text-dark">Sin registros para estos filtros</h6>
+                <p class="small mb-0">Prueba limpiando el rango de fechas o el módulo seleccionado.</p>
+            </div>
+        }
     </div>
 </div>

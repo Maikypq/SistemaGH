@@ -1,0 +1,41 @@
+@model SistemaGH.Core.Entities.Perfil
+
+@{
+    ViewData["Title"] = "Eliminar Perfil";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="bento-form-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="bento-avatar-box mx-auto mb-3" style="background: linear-gradient(145deg, #dc2626, #991b1b);">🗑️</div>
+                <span class="badge rounded-pill bg-danger-subtle text-danger fw-bold px-3 py-1 mb-2">Eliminación de Rol</span>
+                <h3 class="fw-bold text-dark mb-1">¿Eliminar Perfil?</h3>
+                <p class="text-muted small mb-0">Se eliminará el rol junto con su matriz de permisos asociada.</p>
+            </div>
+
+            <div class="bento-subcard p-3 mb-4">
+                <div class="bento-detail-item">
+                    <span class="text-muted">Nombre del Perfil</span>
+                    <span class="fw-bold text-dark">@Model.Nombre</span>
+                </div>
+                <div class="bento-detail-item border-0">
+                    <span class="text-muted">Descripción</span>
+                    <span class="fw-bold text-dark text-end">@Model.Descripcion</span>
+                </div>
+            </div>
+
+            <form asp-action="Eliminar" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div class="d-flex justify-content-between gap-3">
+                    <a asp-action="Index" class="btn btn-light rounded-pill px-4 py-2 fw-semibold border w-50">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 py-2 fw-bold w-50 shadow-sm">
+                        Confirmar Baja
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
