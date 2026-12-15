@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,7 +18,7 @@ using SistemaGH.Core.Entities;
 using SistemaGH.Core.Interfaces;
 using SistemaGH.Infrastructure.Data;
 using SistemaGH.Infrastructure.Repositories;
-using System.IO;
+using SistemaGH.Integrations.Siesa;
 using SistemaGH.Storage.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,8 +28,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("No se encontró la cadena de conexión 'DefaultConnection'.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
-    builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString)
            .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
 
@@ -61,17 +60,30 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromMinutes(15);
 });
 
-// 4. INYECCIÓN DE REPOSITORIOS (ARQUITECTURA LIMPIA)
+// 4. INYECCIÓN DE REPOSITORIOS Y SERVICIOS (ARQUITECTURA LIMPIA)
 builder.Services.AddScoped<IEmpleadoRepository, EmpleadoRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IAuditoriaRepository, AuditoriaRepository>();
 builder.Services.AddScoped<IPerfilRepository, PerfilRepository>();
 builder.Services.AddScoped<IDocumentoEmpleadoRepository, DocumentoEmpleadoRepository>();
 
-    // Almacenamiento seguro fuera de wwwroot
+// Almacenamiento seguro fuera de wwwroot
 var rutaExpedientes = builder.Configuration["Storage:ExpedientesPath"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Expedientes");
 builder.Services.AddSingleton<IFileStorageService>(_ => new LocalFileStorageService(rutaExpedientes));
+
+// Integración Siesa (credenciales leídas desde User Secrets / Variables de Entorno)
+builder.Services.AddSingleton(new SiesaOptions
+{
+    ApiUrl = builder.Configuration["Integrations:Siesa:ApiUrl"],
+    ApiToken = builder.Configuration["Integrations:Siesa:ApiToken"],
+    IdCia = builder.Configuration["Integrations:Siesa:IdCia"] ?? "1"
+});
+
+builder.Services.AddHttpClient<ISiesaSyncService, SiesaSyncService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 // 5. COOKIES DE SESIÓN BLINDADAS Y AUTENTICACIÓN
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -172,8 +184,8 @@ using (var scope = app.Services.CreateScope())
         new Permiso { CodigoSistema = "Empleados.Eliminar", Modulo = "Empleados", Accion = "Eliminar Empleados" },
         new Permiso { CodigoSistema = "Documentos.Ver", Modulo = "Expediente Digital", Accion = "Ver y Descargar Documentos" },
         new Permiso { CodigoSistema = "Documentos.Subir", Modulo = "Expediente Digital", Accion = "Cargar Documentos al Expediente" },
-        new Permiso { CodigoSistema = "Documentos.Eliminar", Modulo = "Expediente Digital", Accion = "Eliminar Documentos" }
-        
+        new Permiso { CodigoSistema = "Documentos.Eliminar", Modulo = "Expediente Digital", Accion = "Eliminar Documentos" },
+        new Permiso { CodigoSistema = "Integraciones.Siesa", Modulo = "Integraciones", Accion = "Sincronizar Empleados con Siesa" }
     };
 
     foreach (var perm in permisosRequeridos)

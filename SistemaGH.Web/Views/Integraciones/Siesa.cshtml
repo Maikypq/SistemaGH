@@ -1,0 +1,149 @@
+@model SistemaGH.Core.Models.ResultadoSincronizacionSiesa?
+
+@{
+    ViewData["Title"] = "Integración Siesa";
+}
+
+<div class="bento-dashboard-wrapper p-4 p-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="bento-avatar-box">🔄</div>
+            <div>
+                <span class="badge rounded-pill bg-warning text-dark fw-bold px-3 py-1 mb-1">
+                    Interoperabilidad ERP • SistemaGH.Integrations
+                </span>
+                <h1 class="bento-main-title mb-0" style="font-size: 2.2rem;">Sincronización con Siesa</h1>
+                <small class="text-white-50">Actualización inteligente de colaboradores (Upsert por cédula sin pérdida de expedientes PDF)</small>
+            </div>
+        </div>
+        <a asp-action="DescargarPlantilla" class="bento-filter-pill outline">
+            ⬇ Descargar Plantilla CSV Siesa
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success rounded-4 border-0 shadow-sm mb-4">
+            ✓ @TempData["Mensaje"]
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+            ⚠️ @TempData["Error"]
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        <!-- Canal 1: Conector Directo Siesa Web API -->
+        <div class="col-lg-6">
+            <div class="bento-card h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-dark mb-0">🌐 Conector Siesa Web API</h5>
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Canal Principal</span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Consulta el maestro de empleados desde el endpoint HTTPS de Siesa utilizando credenciales aisladas en <code>User Secrets</code>. Si aún no hay URL de producción configurada, ejecuta una simulación controlada de prueba.
+                    </p>
+                    <div class="bento-subcard p-3 mb-4 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Estrategia de cruce:</span>
+                            <span class="fw-bold text-dark">Documento de Identidad</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Retiros en Siesa:</span>
+                            <span class="fw-bold text-dark">Inactivación lógica (conserva PDFs)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form asp-action="SincronizarApi" method="post">
+                    <button type="submit" class="btn btn-meseta-3d rounded-pill w-100 py-2 fw-bold">
+                        ⚡ Ejecutar Sincronización Siesa Ahora
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Canal 2: Carga de Plano / CSV Exportado de Siesa -->
+        <div class="col-lg-6">
+            <div class="bento-card h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-dark mb-0">📄 Importación de Plano / CSV Siesa</h5>
+                        <span class="badge bg-warning-subtle text-dark rounded-pill px-3 py-2">Canal de Respaldo</span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Permite migrar o actualizar masivamente la nómina subiendo el archivo plano exportado desde Siesa (separado por punto y coma <code>;</code>).
+                    </p>
+
+                    <form asp-action="SincronizarArchivo" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <input type="file" name="archivoPlano" class="form-control bento-field" accept=".csv,.txt" required />
+                        </div>
+                        <button type="submit" class="btn btn-gold-solid rounded-pill w-100 py-2 fw-bold">
+                            ⬆️ Procesar Archivo de Siesa
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reporte de Resultados de la Sincronización -->
+    @if (Model != null)
+    {
+        <div class="bento-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-4 gap-2">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">📊 Resultado de la Sincronización</h5>
+                    <small class="text-muted">Origen: <strong>@Model.Origen</strong> • @Model.FechaEjecucion.ToString("dd/MM/yyyy HH:mm:ss")</small>
+                </div>
+                <a asp-controller="Empleados" asp-action="Index" class="btn btn-sm btn-meseta-3d rounded-pill px-4 fw-bold">
+                    Ver Directorio Actualizado →
+                </a>
+            </div>
+
+            <div class="row g-3 text-center mb-3">
+                <div class="col-6 col-md-3">
+                    <div class="bento-mini-stat dark">
+                        <small class="d-block opacity-75">Total Procesados</small>
+                        <span class="fw-bold fs-4">@Model.TotalProcesados</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="bento-mini-stat">
+                        <small class="d-block text-success fw-semibold">Nuevos Creados</small>
+                        <span class="fw-bold fs-4 text-success">+@Model.Creados</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="bento-mini-stat">
+                        <small class="d-block text-primary fw-semibold">Actualizados / Retiros</small>
+                        <span class="fw-bold fs-4 text-dark">@(Model.Actualizados + Model.Inactivados)</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="bento-mini-stat">
+                        <small class="d-block text-danger fw-semibold">Omitidos por Error</small>
+                        <span class="fw-bold fs-4 text-danger">@Model.OmitidosPorError</span>
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.DetallesErrores.Any())
+            {
+                <div class="alert alert-warning rounded-4 mb-0">
+                    <div class="fw-bold mb-1">Registros omitidos por validación:</div>
+                    <ul class="small mb-0">
+                        @foreach (var err in Model.DetallesErrores)
+                        {
+                            <li>@err</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+</div>
